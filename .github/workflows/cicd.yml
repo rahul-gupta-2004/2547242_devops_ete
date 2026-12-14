@@ -1,54 +1,49 @@
 name: Cats vs Dogs CI/CD Pipeline
 
 on:
-push:
-branches:
-  - main
-paths:
-  - 'q2a/**'
-  - '.github/workflows/cicd.yml'
+  push:
+    branches:
+      - main
 
 jobs:
-build-test-push-deploy:
-runs-on: ubuntu-latest
-defaults:
-  run:
-    working-directory: q2a
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+  cicd:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-  - name: Set up Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: '20'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
-  - name: Run automated tests
-    run: npm test
+      - name: Run tests
+        working-directory: q2a
+        run: npm test
 
-  - name: Log in to Docker Hub
-    uses: docker/login-action@v3
-    with:
-      username: ${{ secrets.DOCKERHUB_USERNAME }}
-      password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-  - name: Build and push Docker image
-    uses: docker/build-push-action@v6
-    with:
-      context: q2a
-      push: true
-      tags: |
-        ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-cicd:latest
-        ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-cicd:${{ github.sha }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: q2a
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-cicd:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-cicd:${{ github.sha }}
 
-  - name: Set up kubeconfig
-    run: |
-      mkdir -p ~/.kube
-      echo "${{ secrets.KUBECONFIG_DATA }}" > ~/.kube/config
-      chmod 600 ~/.kube/config
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          printf '%s\n' "${{ secrets.KUBECONFIG_DATA }}" > ~/.kube/config
+          chmod 600 ~/.kube/config
 
-  - name: Deploy updated image to Kubernetes
-    run: |
-      kubectl apply -f k8s-app.yaml
-      kubectl set image deployment/cats-vs-dogs-cicd-deployment cats-vs-dogs-cicd=${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-cicd:${{ github.sha }}
-      kubectl rollout status deployment/cats-vs-dogs-cicd-deployment
+      - name: Deploy to kind cluster
+        run: |
+          kubectl apply -f q2a/k8s-app.yaml
+          kubectl set image deployment/cats-vs-dogs-cicd-deployment cats-vs-dogs-cicd=${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-cicd:${{ github.sha }}
+          kubectl rollout status deployment/cats-vs-dogs-cicd-deployment
