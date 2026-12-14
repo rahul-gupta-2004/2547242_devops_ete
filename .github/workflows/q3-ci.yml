@@ -1,0 +1,33 @@
+name: Q3 Node.js Build and Dependency Check
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+    paths:
+      - 'q3/**'
+      - '.github/workflows/q3-ci.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: q3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: q3/package.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify application build
+        run: npm run build
