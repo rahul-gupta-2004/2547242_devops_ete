@@ -1,0 +1,44 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: q3-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: q3db
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: rahulguptatech/node-mongo-q3:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: q3-node-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      MONGO_URL: "mongodb://mongo:27017/q3db"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  mongo_data:
+    driver: local
