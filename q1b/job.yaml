@@ -1,0 +1,13 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cats-vs-dogs-warmup-job
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      containers:
+      - name: cache-warmup
+        image: busybox:1.36
+        command: ["sh", "-c", "echo 'Running one-time cache warmup for Cats vs Dogs app...' && sleep 3 && echo 'Warmup completed.'"]
+      restartPolicy: Never

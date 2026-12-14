@@ -1,0 +1,10 @@
+replicaCount: 2
+image:
+  repository: cats-vs-dogs
+  tag: v1
+  pullPolicy: IfNotPresent
+config:
+  bannerText: "Cats vs Dogs - Helm Release v1 (Updated Config)"
+  themeMode: "dark"
+service:
+  port: 80

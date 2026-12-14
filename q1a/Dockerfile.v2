@@ -1,0 +1,3 @@
+FROM nginx:alpine
+RUN echo '<h1>Cats vs Dogs App - Version v2 (Rolling Update)</h1>' > /usr/share/nginx/html/index.html
+EXPOSE 80
