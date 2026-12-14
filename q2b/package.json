@@ -1,0 +1,8 @@
+{
+  "name": "cats-vs-dogs-q2b",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test.js",
+    "start": "node server.js"
+  }
+}

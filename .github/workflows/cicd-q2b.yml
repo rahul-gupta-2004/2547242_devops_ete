@@ -1,0 +1,48 @@
+name: Cats vs Dogs Q2B Pipeline
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'q2b/**'
+      - '.github/workflows/cicd-q2b.yml'
+
+jobs:
+  test-build-deploy-q2b:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        working-directory: q2b
+        run: npm test
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push q2b image
+        uses: docker/build-push-action@v6
+        with:
+          context: q2b
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-q2b:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-q2b:${{ github.sha }}
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          printf '%s\n' "${{ secrets.KUBECONFIG_DATA }}" > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      - name: Deploy and verify rollout on kind
+        run: |
+          kubectl apply -f q2b/k8s-q2b.yaml
+          kubectl set image deployment/cats-vs-dogs-q2b-deployment cats-vs-dogs-q2b=${{ secrets.DOCKERHUB_USERNAME }}/cats-vs-dogs-q2b:${{ github.sha }}
+          kubectl rollout status deployment/cats-vs-dogs-q2b-deployment --timeout=120s
+          kubectl get pods -l app=cats-vs-dogs-q2b
