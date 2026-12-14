@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-vs-dogs-app
+  namespace: default
+  labels:
+    app: cats-vs-dogs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cats-vs-dogs
+  template:
+    metadata:
+      labels:
+        app: cats-vs-dogs
+    spec:
+      containers:
+        - name: cats-vs-dogs
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cats-vs-dogs-svc
+  namespace: default
+  labels:
+    app: cats-vs-dogs
+spec:
+  selector:
+    app: cats-vs-dogs
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
